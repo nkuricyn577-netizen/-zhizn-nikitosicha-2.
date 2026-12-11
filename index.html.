@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no">
+<title>Жизнь Никитосича 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;font-family:Arial;background:#87ceeb}
+#hud{position:absolute;top:10px;left:10px;color:white;background:#111c;padding:12px;border-radius:12px;z-index:2;line-height:1.6}
+#joy{position:absolute;bottom:25px;left:25px;width:120px;height:120px;border-radius:50%;background:#ffffff66;z-index:3;touch-action:none}
+#knob{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#fff}
+#action{position:absolute;right:25px;bottom:35px;padding:18px;border:0;border-radius:50%;background:#ffcf33;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="hud">НИКИТОСИЧ 3D<br>Подписчики: <span id="subs">240</span><br>Просмотры: <span id="views">0</span><br>Деньги: ₽<span id="money">500</span></div>
+<div id="joy"><div id="knob"></div></div>
+<button id="action">Снять ролик</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,1000);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x555566,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(20,40,20);scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),mat(0x39864a));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+function building(x,z,w,h,d,c){
+let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
+b.position.set(x,h/2,z);scene.add(b);
+}
+for(let x=-70;x<=70;x+=16)for(let z=-70;z<=70;z+=16){
+if(Math.abs(x)<15&&Math.abs(z)<15)continue;
+building(x,z,9,10+Math.random()*25,9,[0x999999,0xb7a58d,0x777f91,0xc3c3c3][Math.floor(Math.random()*4)]);
+}
+function road(x,z,w,d){
+let r=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),mat(0x333333));
+r.position.set(x,.06,z);scene.add(r);
+}
+road(0,0,300,9);road(0,0,9,300);
+const player=new THREE.Group();
+let body=new THREE.Mesh(new THREE.BoxGeometry(1,1.5,.6),mat(0x174caa));
+body.position.y=1.2;player.add(body);
+let head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,16),mat(0xe6b58c));
+head.position.y=2.15;player.add(head);
+scene.add(player);
+const car=new THREE.Group();
+let base=new THREE.Mesh(new THREE.BoxGeometry(3,1,5),mat(0xc92525));
+base.position.y=.8;car.add(base);
+let roof=new THREE.Mesh(new THREE.BoxGeometry(2.4,.8,2.4),mat(0x222b3b));
+roof.position.set(0,1.65,-.3);car.add(roof);
+for(let x of [-1.5,1.5])for(let z of [-1.5,1.5]){
+let w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.3,16),mat(0x111111));
+w.rotation.z=Math.PI/2;w.position.set(x,.45,z);car.add(w);
+}
+car.position.set(5,0,5);scene.add(car);
+const friend=new THREE.Group();
+let fb=new THREE.Mesh(new THREE.BoxGeometry(1,1.5,.6),mat(0x16a05a));
+fb.position.y=1.2;friend.add(fb);
+let fh=new THREE.Mesh(new THREE.SphereGeometry(.38,16,16),mat(0xe6b58c));
+fh.position.y=2.15;friend.add(fh);
+friend.position.set(4,0,-5);scene.add(friend);
+let joy={x:0,y:0};
+const stick=document.getElementById('joy'),knob=document.getElementById('knob');
+stick.ontouchmove=e=>{
+let r=stick.getBoundingClientRect(),t=e.touches[0];
+let x=t.clientX-r.left-60,y=t.clientY-r.top-60;
+let len=Math.hypot(x,y),k=Math.min(1,55/(len||1));
+joy.x=x*k/55;joy.y=y*k/55;
+knob.style.transform=`translate(${joy.x*40}px,${joy.y*40}px)`;
+};
+stick.ontouchend=()=>{joy.x=joy.y=0;knob.style.transform=''};
+let keys={};
+onkeydown=e=>keys[e.key.toLowerCase()]=true;
+onkeyup=e=>keys[e.key.toLowerCase()]=false;
+let money=500,subs=240,views=0;
+document.getElementById('action').onclick=()=>{
+let v=Math.floor(100+Math.random()*1500);
+views+=v;subs+=Math.max(1,Math.floor(v/100));
+money+=50;
+document.getElementById('views').textContent=views;
+document.getElementById('subs').textContent=subs;
+document.getElementById('money').textContent=money;
+alert('Ролик набрал '+v+' просмотров! Подписчики растут!');
+};
+camera.position.set(0,7,10);
+function animate(){
+requestAnimationFrame(animate);
+let x=joy.x+(keys.d?1:0)-(keys.a?1:0);
+let z=joy.y+(keys.s?1:0)-(keys.w?1:0);
+player.position.x+=x*.14;
+player.position.z+=z*.14;
+if(Math.abs(x)+Math.abs(z)>.01)player.rotation.y=Math.atan2(x,z);
+camera.position.lerp(new THREE.Vector3(player.position.x,player.position.y+7,player.position.z+10),.08);
+camera.lookAt(player.position.x,1,player.position.z);
+renderer.render(scene,camera);
+}
+animate();
+onresize=()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+};
+</script>
+</body>
+</html>
